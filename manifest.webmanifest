@@ -1,7 +1,7 @@
 {
-  "name": "FlyJam",
-  "short_name": "FlyJam",
-  "description": "Pick a chord progression and jam over it on glowing pads.",
+  "name": "Pocket instruments",
+  "short_name": "Instruments",
+  "description": "Pick a virtual instrument to play in your browser.",
   "start_url": ".",
   "display": "standalone",
   "orientation": "any",

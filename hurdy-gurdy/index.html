@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual hurdy-gurdy</title>
+<meta name="claude:search" content="A playable virtual hurdy-gurdy in the browser. Turn the crank by dragging in circles to bow the strings, press the tangent keys with the mouse, touch or computer keyboard to play the melody, and crank in bursts to make the trompette's dog buzz. Drone strings, tuning, auto-crank and a demo tune are adjustable. Shown as a warm wooden instrument on a deep burgundy ground, like a medieval folk instrument or wheel fiddle.">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b0d18;--panel:#3b1523;--line:#5a2536;--ink:#f6e9dc;--mute:#d4bcaa;--brass:#e8b04a;--wood:#c98a3e;--dark:#6b3a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1{font:400 clamp(34px,6vw,52px)/1.05 "IM Fell English",Georgia,serif;margin:0 0 6px}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--brass);font-weight:500;text-underline-offset:3px}
+header p{margin:0;color:var(--mute);max-width:68ch}
+.stage{margin:14px -16px 0;padding:0 8px}
+.stage svg{display:block;width:100%;height:auto;max-height:52vh}
+.lbl{fill:#e9d6c3;font:500 17px "Alegreya Sans",sans-serif}
+.lbl.dim{fill:#b99a86}
+.hit{cursor:grab;touch-action:none}
+.hit:active{cursor:grabbing}
+</style>
+<header>
+<a class="back" href="../">&larr; All instruments</a>
+<h1>Hurdy-gurdy</h1>
+<p>Drag the crank in circles to bow the strings. Press keys for the melody. Crank in sharp bursts to make the trompette buzz.</p>
+</header>
+
+<section class="stage" aria-label="The instrument">
+<svg id="inst" viewBox="0 0 1000 340" role="img" aria-label="Top view of a hurdy-gurdy with crank, wheel, keybox and strings">
+<defs>
+<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a456"/><stop offset=".55" stop-color="#c47f35"/><stop offset="1" stop-color="#8f5320"/></linearGradient>
+<linearGradient id="kbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4422"/><stop offset="1" stop-color="#4c2612"/></linearGradient>
+<pattern id="rim" width="34" height="20" patternUnits="userSpaceOnUse"><rect width="34" height="20" fill="#d7b98c"/><rect width="34" height="7" fill="#a8875b"/></pattern>
+</defs>
+<!-- body -->
+<path d="M160,68 C96,66 100,120 100,180 C100,240 96,294 160,292 L500,284 C590,280 610,236 610,180 C610,124 590,80 500,76 Z" fill="url(#wd)" stroke="#5a2d10" stroke-width="4"/>
+<path d="M170,84 C120,84 118,130 118,180 C118,230 120,276 170,276" fill="none" stroke="#f3c98a" stroke-opacity=".35" stroke-width="3"/>
+<circle cx="440" cy="245" r="15" fill="#3a1a0a" opacity=".75"/><circle cx="440" cy="115" r="15" fill="#3a1a0a" opacity=".75"/>
+<!-- wheel -->
+<rect x="176" y="80" width="62" height="200" rx="26" fill="#6b3a1a" stroke="#3d1d09" stroke-width="3"/>
+<rect id="wheel" x="190" y="92" width="34" height="176" rx="6" fill="url(#rim)"/>
+<!-- tailpiece & bridge -->
+<rect x="112" y="92" width="14" height="100" rx="4" fill="#2a140a"/>
+<rect x="248" y="94" width="8" height="98" rx="2" fill="#f0e2c4"/>
+<!-- keybox -->
+<rect x="268" y="132" width="600" height="96" rx="8" fill="url(#kbg)" stroke="#2e1608" stroke-width="3"/>
+<!-- pegbox -->
+<path d="M868,92 L948,100 L948,232 L868,240 Z" fill="#7a4422" stroke="#2e1608" stroke-width="3"/>
+<circle cx="968" cy="166" r="24" fill="#8f5320" stroke="#2e1608" stroke-width="3"/><circle cx="968" cy="166" r="9" fill="#5a2d10"/>
+<g fill="#2a140a"><circle cx="888" cy="110" r="6"/><circle cx="908" cy="112" r="6"/><circle cx="928" cy="114" r="6"/><circle cx="888" cy="220" r="6"/><circle cx="908" cy="218" r="6"/></g>
+<!-- strings -->
+<g id="strs" stroke-linecap="round"></g>
+<!-- keybox lid over melody strings -->
+<rect x="272" y="150" width="592" height="46" rx="4" fill="#5c3018" stroke="#2e1608" stroke-width="2"/>
+<g id="heads"></g>
+<!-- dog -->
+<g id="dog"><rect x="262" y="112" width="20" height="13" rx="2" fill="#2a140a"/><rect x="278" y="114" width="6" height="9" fill="#e8b04a"/></g>
+<!-- crank -->
+<g id="crk"><line x1="52" y1="180" x2="52" y2="118" stroke="#3d2a1a" stroke-width="10" stroke-linecap="round"/><circle cx="52" cy="118" r="13" fill="#c98a3e" stroke="#3d1d09" stroke-width="3"/></g>
+<circle cx="52" cy="180" r="10" fill="#e8b04a" stroke="#6a4a10" stroke-width="2"/>
+<circle id="crkHit" class="hit" cx="52" cy="180" r="78" fill="transparent"/>
+<!-- labels -->
+<text class="lbl" x="52" y="300" text-anchor="middle">crank</text>
+<text class="lbl" x="207" y="312" text-anchor="middle">wheel</text>
+<text class="lbl" x="272" y="96" text-anchor="middle">dog</text>
+<text class="lbl" x="560" y="90" text-anchor="middle">drone strings &amp; trompette</text>
+<text class="lbl dim" x="568" y="178" text-anchor="middle" style="font-size:15px">keybox · melody strings inside</text>
+<text class="lbl" x="910" y="272" text-anchor="middle">pegbox</text>
+</svg>
+</section>
+
+<style>
+.play{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;margin-top:8px;align-items:stretch}
+@media(max-width:700px){.play{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.dial{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dial svg{width:180px;height:180px;touch-action:none;cursor:grab}
+.meter{width:100%;height:12px;background:#24080f;border-radius:6px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--wood);width:0}
+.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--brass)}
+.meter.buzz i{background:var(--brass)}
+.small{font-size:14px;color:var(--mute);margin:0;text-align:center}
+.kbwrap{display:flex;flex-direction:column;gap:10px}
+.now{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.now strong{font:400 40px/1 "IM Fell English",serif;color:var(--brass)}
+.kb{position:relative;height:190px;user-select:none;-webkit-user-select:none;touch-action:none}
+.k{position:absolute;bottom:0;border:2px solid #2e1608;border-radius:0 0 8px 8px;background:linear-gradient(#e0a456,#b06f2c);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;font-size:14px;color:#2a1205;line-height:1.15;cursor:pointer;transition:transform .05s}
+.k.up{bottom:auto;top:0;height:56%;background:linear-gradient(#6b3a1a,#3d1d09);color:#f6e9dc;z-index:2;border-color:#1c0c08}
+.k.on{background:var(--brass);color:#2a1205;transform:translateY(4px)}
+.k span{opacity:.7;font-size:13px}
+</style>
+<section class="play">
+<div class="card dial">
+<svg id="dial" viewBox="0 0 200 200" aria-label="Crank: drag in circles">
+<circle cx="100" cy="100" r="92" fill="#24080f" stroke="#5a2536" stroke-width="3"/>
+<circle cx="100" cy="100" r="70" fill="none" stroke="#5a2536" stroke-width="2" stroke-dasharray="4 10"/>
+<g id="dArm"><line x1="100" y1="100" x2="100" y2="32" stroke="#c98a3e" stroke-width="12" stroke-linecap="round"/><circle cx="100" cy="32" r="18" fill="#e8b04a" stroke="#6a4a10" stroke-width="3"/></g>
+<circle cx="100" cy="100" r="11" fill="#e8b04a"/>
+</svg>
+<div class="meter" id="meter"><i></i><b></b></div>
+<p class="small"><span id="rps">0.0</span> turns/s · buzz above <span id="thrv">2.1</span></p>
+</div>
+<div class="card kbwrap">
+<div class="now"><span>Sounding <strong id="note">G4</strong></span><span class="small">Keys: A S D F G H J K L ; ' and Q W R T Y I O [ · Space = auto-crank · Shift = coup</span></div>
+<div class="kb" id="kb"></div>
+</div>
+</section>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+.ctl h2{font:400 22px/1.1 "IM Fell English",serif;margin:0 0 10px}
+.ctl label{display:block;margin:8px 0 2px;color:var(--mute);font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--brass)}
+select{width:100%;min-height:44px;background:#24080f;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.tg{display:flex;flex-wrap:wrap;gap:8px}
+.tg button,.btn{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#24080f;cursor:pointer}
+.tg button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--brass);color:#2a1205;border-color:var(--brass);font-weight:700}
+.btn.big{width:100%;margin-top:6px}
+footer{margin-top:22px;color:var(--mute);font-size:14px;max-width:80ch}
+</style>
+<section class="ctl">
+<div class="card">
+<h2>Cranking</h2>
+<button class="btn big" id="auto" aria-pressed="false">Auto-crank</button>
+<label for="spd">Auto speed (turns/s)</label>
+<input type="range" id="spd" min="0.6" max="3" step="0.05" value="1.4">
+<label for="coups">Coups per turn (rhythmic buzz)</label>
+<select id="coups"><option value="0">None, smooth</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+<label for="thr">Buzz threshold (dog sensitivity)</label>
+<input type="range" id="thr" min="1" max="4" step="0.05" value="2.1">
+</div>
+<div class="card">
+<h2>Strings</h2>
+<div class="tg" id="drones">
+<button data-s="mel" aria-pressed="true">Chanterelles</button>
+<button data-s="bourdon" aria-pressed="true">Bourdon</button>
+<button data-s="mouche" aria-pressed="false">Mouche</button>
+<button data-s="tromp" aria-pressed="true">Trompette</button>
+</div>
+<label>Drone tuning</label>
+<div class="tg" id="tune">
+<button data-t="G" aria-pressed="true">G (G · D)</button>
+<button data-t="C" aria-pressed="false">C (C · G)</button>
+</div>
+<label for="vol">Volume</label>
+<input type="range" id="vol" min="0" max="1" step="0.01" value="0.7">
+</div>
+<div class="card">
+<h2>Listen</h2>
+<p style="margin:0 0 6px;color:var(--mute)">A short original tune in G, played with auto-crank and one coup per turn.</p>
+<button class="btn big" id="demo" aria-pressed="false">Play demo tune</button>
+</div>
+</section>
+<footer>How it works: the rosined wheel bows every string at once, so the drones never stop while the wheel turns. The melody comes from the highest key pressed; with no key down you hear the open chanterelle (G4). Turn faster than the buzz threshold and the dog on the trompette rattles, the hurdy-gurdy's signature rhythmic buzz.</footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const KEYS=[[1,'KeyQ','Q',1],[2,'KeyA','A'],[3,'KeyW','W',1],[4,'KeyS','S'],[5,'KeyD','D'],[6,'KeyR','R',1],[7,'KeyF','F'],[8,'KeyT','T',1],[9,'KeyG','G'],[10,'KeyY','Y',1],[11,'KeyH','H'],[12,'KeyJ','J'],[13,'KeyI','I',1],[14,'KeyK','K'],[15,'KeyO','O',1],[16,'KeyL','L'],[17,'Semicolon',';'],[18,'BracketLeft','[',1],[19,'Quote',"'"]].map(([n,c,k,up])=>({n,c,k,up:!!up}));
+const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const nm=n=>{const m=67+n;return NN[m%12]+(Math.floor(m/12)-1)};
+const TUNE={G:{bourdon:98,mouche:146.83,tromp:293.66},C:{bourdon:65.41,mouche:98,tromp:261.63}};
+const LVL={mel:.26,bourdon:.22,mouche:.13,tromp:.14};
+const st={on:{mel:1,bourdon:1,mouche:0,tromp:1},tune:'G',vol:.7,spd:1.4,coups:1,thr:2.1,auto:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('hg-set')||'{}'));st.auto=false}catch(e){}
+const save=()=>{try{localStorage.setItem('hg-set',JSON.stringify(st))}catch(e){}};
+
+// strings drawing
+const SDEF=[{s:'bourdon',y:100,w:3.2},{s:'mouche',y:109,w:2.4},{s:'tromp',y:118,w:2},{s:'mel',y:165,w:1.6},{s:'mel',y:175,w:1.6}];
+const strG=$('strs');
+SDEF.forEach(d=>{const l=document.createElementNS(NS,'line');l.setAttribute('x1',119);l.setAttribute('x2',900);l.setAttribute('y1',d.y);l.setAttribute('y2',d.y);l.setAttribute('stroke','#f1e3c8');l.setAttribute('stroke-width',d.w);strG.appendChild(l);d.el=l});
+
+// key heads in drawing
+const heads=$('heads');
+KEYS.forEach(k=>{const x=292+(k.n-1)*30.5;const r=document.createElementNS(NS,'rect');r.setAttribute('x',x-9);r.setAttribute('y',226);r.setAttribute('width',18);r.setAttribute('height',k.up?22:42);r.setAttribute('rx',3);r.setAttribute('fill',k.up?'#3d1d09':'#d79a4f');r.setAttribute('stroke','#2e1608');r.setAttribute('stroke-width',2);heads.appendChild(r);k.head=r});
+
+// HTML keyboard
+const kb=$('kb');const lower=KEYS.filter(k=>!k.up);const W=100/lower.length;
+KEYS.forEach(k=>{const b=document.createElement('div');b.className='k'+(k.up?' up':'');b.setAttribute('role','button');b.setAttribute('aria-label',nm(k.n));
+ if(k.up){const bnd=lower.filter(l=>l.n<k.n).length;b.style.left=Math.max(0,(bnd-.36)*W)+'%';b.style.width=(.72*W)+'%'}
+ else{const i=lower.indexOf(k);b.style.left=(i*W)+'%';b.style.width=W+'%';b.style.height='100%'}
+ b.innerHTML=nm(k.n).replace(/\d/,'')+'<span>'+k.k+'</span>';b.dataset.n=k.n;kb.appendChild(b);k.el=b});
+
+// audio
+let ctx=null,A={};
+function voice(f,dets,dest){const g=ctx.createGain();g.gain.value=0;const o=dets.map(c=>{const x=ctx.createOscillator();x.type='sawtooth';x.frequency.value=f;x.detune.value=c;x.connect(g);x.start();return x});g.connect(dest);return{g,o}}
+function init(){
+ if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return}
+ try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const comp=ctx.createDynamicsCompressor();comp.connect(ctx.destination);
+ const master=ctx.createGain();master.gain.value=st.vol;master.connect(comp);
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;lp.Q.value=.5;lp.connect(master);
+ let tail=lp;[[2800,3],[1100,4],[280,5]].forEach(([f,g])=>{const p=ctx.createBiquadFilter();p.type='peaking';p.frequency.value=f;p.gain.value=g;p.Q.value=1.1;p.connect(tail);tail=p});
+ const bow=ctx.createGain();bow.gain.value=0;bow.connect(tail);
+ const T=TUNE[st.tune];
+ A={master,lp,bow,v:{mel:voice(392,[-4,4],bow),bourdon:voice(T.bourdon,[0],bow),mouche:voice(T.mouche,[0],bow),tromp:voice(T.tromp,[0],bow)}};
+ // buzz chain
+ const sh=ctx.createWaveShaper();const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(40*x)}sh.curve=cv;
+ const pre=ctx.createGain();pre.gain.value=1;A.v.tromp.o.forEach(o=>o.connect(pre));pre.connect(sh);
+ const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;sh.connect(hp);
+ const bz=ctx.createGain();bz.gain.value=0;hp.connect(bz);bz.connect(master);A.bz=bz;
+ // rosin noise
+ const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;const nb=ctx.createBiquadFilter();nb.type='bandpass';nb.frequency.value=3200;nb.Q.value=.8;
+ const ng=ctx.createGain();ng.gain.value=0;ns.connect(nb);nb.connect(ng);ng.connect(master);ns.start();A.ng=ng;
+ const nz2=ctx.createGain();nz2.gain.value=0;nb.connect(nz2);nz2.connect(master);A.nz2=nz2;
+ levels();setMel();
+}
+function levels(){if(!ctx)return;const t=ctx.currentTime;for(const s in A.v)A.v[s].g.gain.setTargetAtTime(st.on[s]?LVL[s]:0,t,.03)}
+function retune(){if(!ctx)return;const T=TUNE[st.tune],t=ctx.currentTime;['bourdon','mouche','tromp'].forEach(s=>A.v[s].o.forEach(o=>o.frequency.setTargetAtTime(T[s],t,.05)))}
+
+// keys
+const cnt={};
+function top(){let m=0;for(const n in cnt)if(cnt[n]>0&&+n>m)m=+n;return m}
+function setMel(){const n=top();$('note').textContent=nm(n);
+ KEYS.forEach(k=>{const on=cnt[k.n]>0;k.el.classList.toggle('on',on);k.head.setAttribute('fill',on?'#e8b04a':(k.up?'#3d1d09':'#d79a4f'));k.head.setAttribute('transform',on?'translate(0,-6)':'')});
+ if(ctx){const f=392*Math.pow(2,n/12);A.v.mel.o.forEach(o=>o.frequency.setTargetAtTime(f,ctx.currentTime,.004))}}
+const press=n=>{cnt[n]=(cnt[n]||0)+1;setMel()};
+const rel=n=>{if(cnt[n]>0)cnt[n]--;setMel()};
+const ptr=new Map();
+kb.addEventListener('pointerdown',e=>{const el=e.target.closest('.k');if(!el)return;e.preventDefault();init();const n=+el.dataset.n;ptr.set(e.pointerId,n);press(n)});
+kb.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.k');if(!el)return;const n=+el.dataset.n,o=ptr.get(e.pointerId);if(n!==o){ptr.set(e.pointerId,n);press(n);rel(o)}});
+const up=e=>{if(ptr.has(e.pointerId)){rel(ptr.get(e.pointerId));ptr.delete(e.pointerId)}};
+['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,up));
+const held=new Set();let shift=false;
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select')&&!/^Key|Semicolon|Quote|BracketLeft/.test(e.code))return;
+ if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();init();setAuto(!st.auto);return}
+ if(e.key==='Shift'){shift=true;return}
+ const k=KEYS.find(k=>k.c===e.code);if(!k||e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();init();if(held.has(e.code))return;held.add(e.code);press(k.n)});
+window.addEventListener('keyup',e=>{if(e.key==='Shift')shift=false;const k=KEYS.find(k=>k.c===e.code);if(k&&held.delete(e.code))rel(k.n)});
+window.addEventListener('blur',()=>{held.forEach(c=>{const k=KEYS.find(k=>k.c===c);rel(k.n)});held.clear();shift=false});
+
+// cranking
+let speed=0,acc=0,angle=0,drag=0;
+function crank(el,center){let id=null,last=0;
+ const ang=e=>{const[c0,c1]=center();return Math.atan2(e.clientY-c1,e.clientX-c0)};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();init();id=e.pointerId;el.setPointerCapture(id);last=ang(e);drag++});
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const a=ang(e);let d=a-last;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;acc+=Math.abs(d);last=a});
+ const end=e=>{if(e.pointerId!==id)return;id=null;drag=Math.max(0,drag-1)};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+const dial=$('dial');
+crank(dial,()=>{const r=dial.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]});
+const hit=$('crkHit');
+crank(hit,()=>{const r=hit.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]});
+
+// controls
+const autoB=$('auto');
+function setAuto(v){st.auto=v;autoB.setAttribute('aria-pressed',v);autoB.textContent=v?'Auto-crank on':'Auto-crank';if(!v)stopDemo(true)}
+autoB.onclick=()=>{init();setAuto(!st.auto)};
+const bind=(id,key,fn)=>{const el=$(id);el.value=st[key];el.addEventListener('input',()=>{st[key]=+el.value;fn&&fn();save()})};
+bind('spd','spd');bind('coups','coups');
+bind('thr','thr',()=>{$('thrv').textContent=st.thr.toFixed(1)});$('thrv').textContent=(+st.thr).toFixed(1);
+bind('vol','vol',()=>{if(ctx)A.master.gain.setTargetAtTime(st.vol,ctx.currentTime,.03)});
+document.querySelectorAll('#drones button').forEach(b=>{const s=b.dataset.s;b.setAttribute('aria-pressed',!!st.on[s]);b.onclick=()=>{init();st.on[s]=st.on[s]?0:1;b.setAttribute('aria-pressed',!!st.on[s]);levels();save()}});
+const tb=document.querySelectorAll('#tune button');
+const paintT=()=>tb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===st.tune));paintT();
+tb.forEach(b=>b.onclick=()=>{init();st.tune=b.dataset.t;paintT();retune();save()});
+
+// demo tune (original)
+const PA=[[7,1],[5,1],[4,1],[5,2],[7,1],[9,1],[7,1],[5,1],[4,3],[2,1],[4,1],[5,1],[7,2],[5,1],[4,1],[2,1],[0,1],[2,3]];
+const PB=[[7,1],[9,1],[11,1],[12,2],[11,1],[9,1],[7,1],[9,1],[11,3],[12,1],[11,1],[9,1],[7,2],[5,1],[4,1],[2,1],[4,1],[0,3]];
+const SEQ=[...PA,...PA,...PB,...PB,[0,6]];
+let dT=null,dCur=0,saved=null;const demoB=$('demo');
+function stopDemo(fromAuto){if(dT===null)return;clearTimeout(dT);dT=null;if(dCur)rel(dCur);dCur=0;demoB.setAttribute('aria-pressed',false);demoB.textContent='Play demo tune';
+ if(saved){Object.assign(st,saved);saved=null;$('spd').value=st.spd;$('coups').value=st.coups}if(!fromAuto)setAuto(false)}
+demoB.onclick=()=>{init();if(dT!==null){stopDemo();return}
+ saved={spd:st.spd,coups:st.coups};st.spd=1.37;st.coups=1;$('spd').value=1.37;$('coups').value=1;angle=0;setAuto(true);
+ demoB.setAttribute('aria-pressed',true);demoB.textContent='Stop demo';let i=0;
+ const step=()=>{if(dCur)rel(dCur);dCur=0;if(i>=SEQ.length){dT=0;stopDemo();return}const[n,b]=SEQ[i++];if(n){press(n);dCur=n}dT=setTimeout(step,b*220)};step()};
+
+// frame loop
+const crk=$('crk'),dArm=$('dArm'),wheel=$('wheel'),rimP=document.getElementById('rim'),dog=$('dog'),meter=$('meter'),mi=meter.querySelector('i'),mb=meter.querySelector('b'),rps=$('rps');
+let prev=performance.now(),buzzing=false;
+function frame(t){const dt=Math.min(.05,(t-prev)/1000)||.016;prev=t;
+ if(st.auto){const c=+st.coups;const p=c?((angle*c)%1):1;const pulse=p<.18?Math.sin(p/.18*Math.PI):0;const inst=st.spd*(1+.9*pulse)*(shift?1.7:1);speed+=(inst-speed)*(1-Math.exp(-dt/.04))}
+ else if(drag||acc){const inst=Math.min(6,acc/(2*Math.PI)/dt);acc=0;speed+=(inst-speed)*(1-Math.exp(-dt/.09))}
+ else speed*=Math.exp(-dt/.4);
+ if(speed<.003)speed=0;
+ angle+=speed*dt;
+ let a=speed<.12?0:Math.min(1,(speed-.12)/1);a=a*a*(3-2*a);
+ const bz=speed>st.thr&&st.on.tromp&&a>0;
+ if(ctx){const ct=ctx.currentTime;A.bow.gain.setTargetAtTime(a,ct,.02);A.lp.frequency.setTargetAtTime(900+3600*Math.min(1,speed/2.6),ct,.03);
+  A.ng.gain.setTargetAtTime(a*.025,ct,.03);
+  if(bz!==buzzing){A.bz.gain.setTargetAtTime(bz?.2:0,ct,bz?.003:.015);A.nz2.gain.setTargetAtTime(bz?.12:0,ct,bz?.003:.015)}}
+ buzzing=bz;
+ const deg=(angle*360)%360;crk.setAttribute('transform',`rotate(${deg} 52 180)`);dArm.setAttribute('transform',`rotate(${deg} 100 100)`);
+ rimP.setAttribute('patternTransform',`translate(0 ${(angle*68)%20})`);
+ SDEF.forEach(d=>{const on=st.on[d.s]?a:0;d.el.setAttribute('stroke-width',d.w+on*2.4);d.el.setAttribute('stroke-opacity',.55+on*.45);d.el.setAttribute('stroke',on>.05?'#fff4dc':'#d9c6a5')});
+ dog.setAttribute('transform',bz?`translate(0 ${(Math.random()*4-2).toFixed(1)})`:'');
+ mi.style.width=Math.min(100,speed/4*100)+'%';mb.style.left=Math.min(99,st.thr/4*100)+'%';meter.classList.toggle('buzz',bz);rps.textContent=speed.toFixed(1);
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+setMel();
+}
+</script>
+</body>
+</html>
